@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Currency Converter | Project #26</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <p class="eyebrow">Project #26</p>
+      <h1>Currency converter</h1>
+      <p class="lead">Live rates with an offline fallback.</p>
+    </header>
+
+    <section class="panel">
+      <label class="field">
+        <span>Amount</span>
+        <input id="amount" type="number" min="0" step="0.01" value="100" inputmode="decimal" />
+      </label>
+
+      <div class="row">
+        <label class="field">
+          <span>From</span>
+          <select id="from">
+            {% for code in currencies %}
+            <option value="{{ code }}" {% if code == 'USD' %}selected{% endif %}>{{ code }}</option>
+            {% endfor %}
+          </select>
+        </label>
+
+        <button id="swap" class="swap" title="Swap currencies" aria-label="Swap currencies">&#8646;</button>
+
+        <label class="field">
+          <span>To</span>
+          <select id="to">
+            {% for code in currencies %}
+            <option value="{{ code }}" {% if code == 'RWF' %}selected{% endif %}>{{ code }}</option>
+            {% endfor %}
+          </select>
+        </label>
+      </div>
+
+      <div class="result" aria-live="polite">
+        <p id="converted" class="converted">-</p>
+        <p id="meta" class="meta"></p>
+      </div>
+    </section>
+
+    <p class="credit">Manzi's 100 Projects Roadmap</p>
+  </main>
+
+  <script>
+    const amountEl = document.getElementById("amount");
+    const fromEl = document.getElementById("from");
+    const toEl = document.getElementById("to");
+    const convertedEl = document.getElementById("converted");
+    const metaEl = document.getElementById("meta");
+
+    async function convert() {
+      const params = new URLSearchParams({
+        amount: amountEl.value || "1",
+        from: fromEl.value,
+        to: toEl.value
+      });
+
+      try {
+        const response = await fetch("/api/convert?" + params);
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Conversion failed");
+
+        const formatted = new Intl.NumberFormat("en-US", {
+          maximumFractionDigits: 2
+        }).format(data.result);
+
+        convertedEl.textContent = formatted + " " + data.to;
+        metaEl.textContent =
+          "1 " + data.from + " = " + data.rate.toFixed(4) + " " + data.to +
+          " - " + data.source + " rates";
+      } catch (error) {
+        convertedEl.textContent = "Error";
+        metaEl.textContent = error.message;
+      }
+    }
+
+    document.getElementById("swap").addEventListener("click", () => {
+      const temp = fromEl.value;
+      fromEl.value = toEl.value;
+      toEl.value = temp;
+      convert();
+    });
+
+    [amountEl, fromEl, toEl].forEach((el) => {
+      el.addEventListener("input", convert);
+      el.addEventListener("change", convert);
+    });
+
+    convert();
+  </script>
+</body>
+</html>
